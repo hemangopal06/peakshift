@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
 import sqlite3
 import urllib.request
 from pathlib import Path
-import shutil
 
 import pandas as pd
 
@@ -79,7 +79,9 @@ def ingest(folder: Path):
         raw = pd.read_csv(path, usecols=COLUMNS, dtype=str, encoding="latin1")
         data = clean(raw)
         tables.append(data)
-        meta.append(dict(file=name, sha256=digest, rows=len(raw), selected=len(data)))
+        meta.append(
+            {"file": name, "sha256": digest, "rows": len(raw), "selected": len(data)}
+        )
     valid = complete_days(pd.concat(tables, ignore_index=True))
     expected = pd.MultiIndex.from_product(
         [REGIONS, pd.date_range("2022-01-01", "2025-12-31").strftime("%Y-%m-%d")]
@@ -91,13 +93,18 @@ def ingest(folder: Path):
         raise ValueError(
             f"Too many missing days ({len(excluded)}). Inspect raw schema and availability"
         )
-    report = dict(
-        base=BASE,
-        sources=meta,
-        hours=len(valid),
-        adjusted_changes=int(valid.changed.sum()),
-        excluded=excluded,
-    )
+    report = {
+        "base": BASE,
+        "sources": meta,
+        "hours": len(valid),
+        "adjusted_changes": int(valid.changed.sum()),
+        "excluded": excluded,
+    }
+    store_database(folder, valid, report)
+    return report
+
+
+def store_database(folder, valid, report):
     temp = folder / "grid.tmp"
     temp.unlink(missing_ok=True)
     with sqlite3.connect(temp) as db:
