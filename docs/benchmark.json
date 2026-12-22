@@ -1,0 +1,177 @@
+{
+  "results": [
+    {
+      "job": {
+        "hours": 16,
+        "release": 0,
+        "deadline": 24,
+        "maxBlocks": 2
+      },
+      "totals": {
+        "count": 1451,
+        "risk": 429,
+        "earliest": 2643,
+        "forecast": 540,
+        "oracle": 1
+      },
+      "regions": {
+        "MISO": {
+          "count": 365,
+          "risk": 16,
+          "forecast": 17,
+          "earliest": 621,
+          "oracle": 0
+        },
+        "PJM": {
+          "count": 363,
+          "risk": 38,
+          "forecast": 106,
+          "earliest": 594,
+          "oracle": 0
+        },
+        "ERCO": {
+          "count": 362,
+          "risk": 36,
+          "forecast": 47,
+          "earliest": 405,
+          "oracle": 0
+        },
+        "CISO": {
+          "count": 361,
+          "risk": 339,
+          "forecast": 370,
+          "earliest": 1023,
+          "oracle": 1
+        }
+      },
+      "empiricalRank": 540,
+      "hardCutoff": 1046,
+      "wins": 125,
+      "losses": 14,
+      "ties": 1312,
+      "differencePerDay": -0.076499,
+      "interval95": [
+        -0.096819,
+        -0.057851
+      ]
+    },
+    {
+      "job": {
+        "hours": 8,
+        "release": 0,
+        "deadline": 12,
+        "maxBlocks": 1
+      },
+      "totals": {
+        "count": 1451,
+        "risk": 351,
+        "earliest": 1938,
+        "forecast": 363,
+        "oracle": 346
+      },
+      "regions": {
+        "MISO": {
+          "count": 365,
+          "risk": 0,
+          "forecast": 0,
+          "earliest": 374,
+          "oracle": 0
+        },
+        "PJM": {
+          "count": 363,
+          "risk": 2,
+          "forecast": 14,
+          "earliest": 322,
+          "oracle": 0
+        },
+        "ERCO": {
+          "count": 362,
+          "risk": 3,
+          "forecast": 3,
+          "earliest": 233,
+          "oracle": 0
+        },
+        "CISO": {
+          "count": 361,
+          "risk": 346,
+          "forecast": 346,
+          "earliest": 1009,
+          "oracle": 346
+        }
+      },
+      "empiricalRank": 363,
+      "hardCutoff": 684,
+      "wins": 12,
+      "losses": 0,
+      "ties": 1439,
+      "differencePerDay": -0.00827,
+      "interval95": [
+        -0.013841,
+        -0.003439
+      ]
+    },
+    {
+      "job": {
+        "hours": 5,
+        "release": 16,
+        "deadline": 24,
+        "maxBlocks": 2
+      },
+      "totals": {
+        "count": 1451,
+        "risk": 828,
+        "earliest": 1164,
+        "forecast": 917,
+        "oracle": 530
+      },
+      "regions": {
+        "MISO": {
+          "count": 365,
+          "risk": 167,
+          "forecast": 166,
+          "earliest": 233,
+          "oracle": 133
+        },
+        "PJM": {
+          "count": 363,
+          "risk": 148,
+          "forecast": 216,
+          "earliest": 249,
+          "oracle": 130
+        },
+        "ERCO": {
+          "count": 362,
+          "risk": 262,
+          "forecast": 269,
+          "earliest": 345,
+          "oracle": 211
+        },
+        "CISO": {
+          "count": 361,
+          "risk": 251,
+          "forecast": 266,
+          "earliest": 337,
+          "oracle": 56
+        }
+      },
+      "empiricalRank": 914,
+      "hardCutoff": 968,
+      "wins": 123,
+      "losses": 35,
+      "ties": 1293,
+      "differencePerDay": -0.061337,
+      "interval95": [
+        -0.079585,
+        -0.042582
+      ]
+    }
+  ],
+  "runtime": {
+    "node": "v26.13.1",
+    "cpu": "Intel(R) Core(TM) Ultra 9 285H",
+    "samples": 10000,
+    "p50ms": 0.3335,
+    "p95ms": 0.506,
+    "p99ms": 0.7261
+  }
+}

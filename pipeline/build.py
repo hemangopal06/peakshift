@@ -142,6 +142,7 @@ def train(db):
         constant=np.full_like(p, 1 / 6), rank=freq[rank[test]], raw=p, risk=risk
     )
     metrics = evaluate(y[test], scores, regions[test], dates[test])
+    metrics["rankProbability"] = freq.round(6).tolist()
     metrics["splitHours"] = [int(mask.sum()) for mask in (fit, cal, test)]
     days = {r: {} for r in REGIONS}
     for j, i in enumerate(np.flatnonzero(test[::24])):
