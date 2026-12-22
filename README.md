@@ -6,6 +6,8 @@
 
 ![Peakshift planner showing two run windows around the MISO morning peak](docs/planner.png)
 
+[Watch the 52-second walkthrough](https://github.com/hemangopal06/peakshift/releases/download/v1.0.0/Peakshift-demo.mp4) · [System and data-flow diagrams](docs/architecture.md) · [Evaluation report](docs/evaluation.md) · [Deployment and maintenance](docs/operations.md)
+
 ## The result that changed the interpretation
 
 In a replay of **1,451 region-days**, a 16-hour job scheduled using peak probabilities overlapped **429** peak hours. Minimizing the operator’s forecast demand produced **540**. That looks like a 20.6% reduction. A follow-up timing check brought the simple comparator down to **435**. The difference between 429 and 435 is inconclusive. The simpler adjusted policy had fewer collisions for both shorter jobs.
