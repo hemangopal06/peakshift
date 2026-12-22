@@ -1,11 +1,11 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { performance } from 'node:perf_hooks'
 import { cpus } from 'node:os'
-import { plan, evaluate, optimize } from '../web/engine.mjs'
+import { plan, evaluate, optimize, timedPlan } from '../web/engine.mjs'
 import { predict } from '../web/model.mjs'
 const read = file=>JSON.parse(readFileSync(new URL('../web/data/'+file+'.json',import.meta.url)))
 const model=read('model')
-const {rankProbability}=read('metrics')
+const {rankProbability,timing}=read('metrics')
 const sets=model.regions.map(region=>({region,days:read(region)}))
 const jobs=[
   {hours:16,release:0,deadline:24,maxBlocks:2},
@@ -35,6 +35,8 @@ function paired(dates) {
 }
 const results=jobs.map(job=>{
   const dates=Array.from({length:365},()=>({count:0,delta:0}))
+  const shifted=Array.from({length:365},()=>({count:0,delta:0}))
+  const sensitivity={total:0,wins:0,losses:0,ties:0}
   const totals={count:0,risk:0,earliest:0,forecast:0,oracle:0}
   const regions={}
   let wins=0,losses=0, empiricalRank=0, hardCutoff=0
@@ -51,13 +53,21 @@ const results=jobs.map(job=>{
       empiricalRank+=overlap(ranks.map(rank=>rankProbability[rank]))
       hardCutoff+=overlap(ranks.map(rank=>Number(rank<4)))
       const bucket=dates[(Date.parse(date)-Date.UTC(2025,0,1))/86400000]
+      const adjusted=timedPlan(day.forecast,timing[region].lag,job).filter(t=>peaks.includes(t)).length
+      const second=shifted[(Date.parse(date)-Date.UTC(2025,0,1))/86400000]
+      second.delta+=risk-adjusted
+      second.count++
+      sensitivity.total+=adjusted
+      sensitivity[risk<adjusted?'wins':risk>adjusted?'losses':'ties']++
       bucket.count++
       bucket.delta+=risk-forecast
       wins+=Number(risk<forecast)
       losses+=Number(risk>forecast)
     }
   }
-  return {job,totals,regions,empiricalRank,hardCutoff,wins,losses,ties:totals.count-wins-losses,
+  sensitivity.interval95=paired(shifted)
+  sensitivity.differencePerDay=rounded((totals.risk-sensitivity.total)/totals.count)
+  return {job,totals,regions,empiricalRank,hardCutoff,sensitivity,wins,losses,ties:totals.count-wins-losses,
     differencePerDay:rounded((totals.risk-totals.forecast)/totals.count),interval95:paired(dates)}
 })
 const replay=Object.entries(sets[0].days)

@@ -105,6 +105,13 @@ export function optimize(costs, job) {
   return solve(costs, job)
 }
 
+/** Exploratory comparator. Positive lag assigns an earlier forecast to each slot. */
+export function timedPlan(forecast, lag, job) {
+  checkSeries(forecast, 'forecast', 0)
+  if (!Number.isInteger(lag) || Math.abs(lag)>2) throw new RangeError('Invalid lag')
+  return optimize(HOURS.map(t=>forecast[Math.max(0, Math.min(23,t-lag))]), job)
+}
+
 /** Plan a future day using only per-hour peak probabilities. */
 export function schedule(risk, job) {
   checkJob(job)

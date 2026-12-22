@@ -46,6 +46,17 @@
       },
       "empiricalRank": 540,
       "hardCutoff": 1046,
+      "sensitivity": {
+        "total": 435,
+        "wins": 43,
+        "losses": 35,
+        "ties": 1373,
+        "interval95": [
+          -0.017206,
+          0.008941
+        ],
+        "differencePerDay": -0.004135
+      },
       "wins": 125,
       "losses": 14,
       "ties": 1312,
@@ -101,6 +112,17 @@
       },
       "empiricalRank": 363,
       "hardCutoff": 684,
+      "sensitivity": {
+        "total": 349,
+        "wins": 0,
+        "losses": 2,
+        "ties": 1449,
+        "interval95": [
+          0,
+          0.003453
+        ],
+        "differencePerDay": 0.001378
+      },
       "wins": 12,
       "losses": 0,
       "ties": 1439,
@@ -156,6 +178,17 @@
       },
       "empiricalRank": 914,
       "hardCutoff": 968,
+      "sensitivity": {
+        "total": 791,
+        "wins": 39,
+        "losses": 74,
+        "ties": 1338,
+        "interval95": [
+          0.009682,
+          0.041237
+        ],
+        "differencePerDay": 0.0255
+      },
       "wins": 123,
       "losses": 35,
       "ties": 1293,
@@ -170,8 +203,8 @@
     "node": "v26.13.1",
     "cpu": "Intel(R) Core(TM) Ultra 9 285H",
     "samples": 10000,
-    "p50ms": 0.3335,
-    "p95ms": 0.506,
-    "p99ms": 0.7261
+    "p50ms": 0.3397,
+    "p95ms": 0.5516,
+    "p99ms": 0.879
   }
 }

@@ -2,8 +2,8 @@
 
 import argparse
 import json
-from pathlib import Path
 import sqlite3
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -69,14 +69,14 @@ def export(model, iso):
                     ]
                 )
         trees.append(nodes)
-    return dict(
-        version=1,
-        regions=REGIONS,
-        bias=model._baseline_prediction.item(),
-        trees=trees,
-        x=iso.X_thresholds_.tolist(),
-        y=iso.y_thresholds_.tolist(),
-    )
+    return {
+        "version": 1,
+        "regions": REGIONS,
+        "bias": model._baseline_prediction.item(),
+        "trees": trees,
+        "x": iso.X_thresholds_.tolist(),
+        "y": iso.y_thresholds_.tolist(),
+    }
 
 
 def evaluate(y, scores, regions, dates):
@@ -95,19 +95,19 @@ def evaluate(y, scores, regions, dates):
         m = np.minimum((p * 10).astype(int), 9) == i
         if m.any():
             calibration.append(
-                dict(
-                    bin=i,
-                    n=int(m.sum()),
-                    predicted=round(float(p[m].mean()), 6),
-                    observed=round(float(y[m].mean()), 6),
-                )
+                {
+                    "bin": i,
+                    "n": int(m.sum()),
+                    "predicted": round(float(p[m].mean()), 6),
+                    "observed": round(float(y[m].mean()), 6),
+                }
             )
-    return dict(
-        all=report(np.ones(len(y), dtype=bool)),
-        regions={r: report(regions == r) for r in REGIONS},
-        months={str(i): report(dates.month == i) for i in range(1, 13)},
-        calibration=calibration,
-    )
+    return {
+        "all": report(np.ones(len(y), dtype=bool)),
+        "regions": {r: report(regions == r) for r in REGIONS},
+        "months": {str(i): report(dates.month == i) for i in range(1, 13)},
+        "calibration": calibration,
+    }
 
 
 def train(db):
@@ -138,19 +138,46 @@ def train(db):
     risk = iso.predict(p).round(6)
     rank = X[:, 0].astype(int)
     freq = np.bincount(rank[fit], weights=y[fit]) / np.bincount(rank[fit])
-    scores = dict(
-        constant=np.full_like(p, 1 / 6), rank=freq[rank[test]], raw=p, risk=risk
-    )
+    scores = {
+        "constant": np.full_like(p, 1 / 6),
+        "rank": freq[rank[test]],
+        "raw": p,
+        "risk": risk,
+    }
     metrics = evaluate(y[test], scores, regions[test], dates[test])
     metrics["rankProbability"] = freq.round(6).tolist()
+    # Post-hoc diagnostic. Fit lags only on the two training years.
+    metrics["timing"] = {}
+    shifted = np.empty_like(forecast)
+    for region in REGIONS:
+        mask = fit[::24] & (regions[::24] == region)
+        errors = {
+            lag: float(
+                np.mean(
+                    np.abs(forecast[mask, 2:22] / actual[mask, 2 + lag : 22 + lag] - 1)
+                )
+            )
+            for lag in range(-2, 3)
+        }
+        metrics["timing"][region] = {"lag": min(errors, key=errors.get), "mape": errors}
+        region_mask = regions[::24] == region
+        indices = np.clip(np.arange(24) - metrics["timing"][region]["lag"], 0, 23)
+        shifted[region_mask] = forecast[region_mask][:, indices]
+    adjusted_rank = ranks(shifted).ravel()
+    adjusted_freq = np.bincount(adjusted_rank[fit], weights=y[fit]) / np.bincount(
+        adjusted_rank[fit]
+    )
+    metrics["timingRankBrier"] = round(
+        float(np.mean((adjusted_freq[adjusted_rank[test]] - y[test]) ** 2)), 8
+    )
     metrics["splitHours"] = [int(mask.sum()) for mask in (fit, cal, test)]
     days = {r: {} for r in REGIONS}
     for j, i in enumerate(np.flatnonzero(test[::24])):
-        days[regions[i * 24]][str(dates[i * 24].date())] = dict(
-            forecast=forecast[i].tolist(),
-            actual=actual[i].tolist(),
-            risk=risk[24 * j : 24 * j + 24].tolist(),
-        )
+        days[regions[i * 24]][str(dates[i * 24].date())] = {
+            "forecast": forecast[i].tolist(),
+            "actual": actual[i].tolist(),
+            "risk": risk[24 * j : 24 * j + 24].tolist(),
+        }
     return {**days, "metrics": metrics, "model": export(model, iso)}
 
 
