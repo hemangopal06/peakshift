@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Test grid-aware schedules for flexible computing jobs on four US grids. Compare predicted peak risk with actual hourly demand."
+    />
+    <title>Peakshift · Workload planner</title>
+    <link rel="icon" href="logo.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <a class="brand" href="#planner"
+          ><img src="logo.svg" width="37" height="37" alt="" />Peakshift</a
+        >
+        <nav aria-label="Workspace">
+          <a href="#planner" data-page="planner">Planner</a
+          ><a href="#backtest" data-page="backtest">Backtest</a
+          ><a href="#model" data-page="model">Model report</a>
+        </nav>
+        <a
+          class="repo"
+          target="_blank"
+          rel="noopener"
+          href="https://github.com/hemangopal06/peakshift"
+          >GitHub <span data-i="external"></span
+        ></a>
+      </div>
+    </header>
+    <main class="wrap">
+      <div id="status" role="status">Loading grid data…</div>
+      <div id="workspace" hidden>
+        <div class="intro row">
+          <div>
+            <h1 id="title">Workload planner</h1>
+            <p id="subtitle">Schedule a batch job around the grid’s four highest-demand hours.</p>
+          </div>
+          <div class="filters row" id="filters">
+            <label class="control"
+              ><span data-i="grid"></span
+              ><select id="region" aria-label="Grid region">
+                <option value="MISO">Midwest · MISO</option>
+                <option value="PJM">Mid-Atlantic · PJM</option>
+                <option value="ERCO">Texas · ERCO</option>
+                <option value="CISO">California · CISO</option>
+              </select></label
+            >
+            <div class="control" id="datebox">
+              <button id="prev" aria-label="Previous available date" data-i="left"></button
+              ><input
+                type="date"
+                id="date"
+                aria-label="Replay date"
+                min="2025-01-01"
+                max="2025-12-31"
+                value="2025-01-15"
+              /><button id="next" aria-label="Next available date" data-i="right"></button>
+            </div>
+          </div>
+        </div>
+        <div id="notice" role="status"></div>
+        <div class="layout">
+          <aside class="panel" id="settings">
+            <div class="row">
+              <h2><span data-i="sliders"></span> Job settings</h2>
+              <button class="link" id="reset">Reset</button>
+            </div>
+            <label for="profile">Workload preset</label>
+            <select id="profile">
+              <option value="0">Model training</option>
+              <option value="1">Morning ETL</option>
+              <option value="2">Evening batch</option>
+              <option value="3" disabled>Custom workload</option>
+            </select>
+            <div class="row duration">
+              <label for="hours">Runtime</label><output id="duration" for="hours"></output>
+            </div>
+            <input id="hours" type="range" min="1" max="24" value="16" />
+            <div class="row scale"><span>1 h</span><span id="limit"></span></div>
+            <div class="row times">
+              <div>
+                <label for="release">Earliest start</label
+                ><select id="release"></select>
+              </div>
+              <div>
+                <label for="deadline">Deadline</label
+                ><select id="deadline"></select>
+              </div>
+            </div>
+            <label for="blocks">Max run blocks</label>
+            <div id="blockRow" class="row"><select id="blocks"></select></div>
+            <p class="small" id="hint"></p>
+            <hr />
+            <button class="primary" id="export">
+              <span data-i="download"></span> Export schedule
+            </button>
+            <button class="secondary" id="custom">
+              <span data-i="upload"></span> Use my forecast
+            </button>
+          </aside>
+          <section id="planner">
+            <div class="chartCard">
+              <div class="row chartTitle">
+                <h2 id="chartName">Grid demand <span>GW</span></h2>
+                <div class="toggle">
+                  <button id="load">Demand</button><button id="risk">Peak risk</button>
+                </div>
+              </div>
+              <div id="legend" class="row"></div>
+              <div
+                id="chart"
+                tabindex="0"
+                role="group"
+                aria-label="Hourly chart. Use arrow keys to inspect hours."
+              ></div>
+              <div id="tooltip" role="status" hidden></div>
+              <div class="chartBottom">
+                <span class="live"></span><span id="source"></span><span>UTC</span>
+              </div>
+            </div>
+            <div class="panel result" aria-live="polite">
+              <div class="row">
+                <h2><span data-i="check"></span> Recommended schedule</h2>
+                <span class="pill" id="badge"></span>
+              </div>
+              <div class="row" id="summary"></div>
+              <div id="insight"></div>
+            </div>
+          </section>
+          <section id="backtest" hidden></section>
+          <section id="model" hidden></section>
+        </div>
+        <section id="compare" class="panel"></section>
+      </div>
+    </main>
+    <footer class="wrap row">
+      <span>Peakshift &nbsp; / &nbsp; Hourly intervals in UTC</span
+      ><a
+        href="https://www.eia.gov/electricity/930-content/about.html"
+        target="_blank"
+        rel="noopener"
+        >Data from U.S. EIA-930 ↗</a
+      >
+    </footer>
+    <dialog id="dialog">
+      <form id="entry">
+        <div class="row">
+          <h2>Use my forecast</h2>
+          <button type="button" id="close" aria-label="Close" data-i="close"></button>
+        </div>
+        <p>
+          Enter one day of regional load forecasts, starting at 00:00 UTC. Values stay in this tab.
+          The model was trained on 2022–23 grid data.
+        </p>
+        <label for="customDate">Forecast date</label
+        ><input id="customDate" type="date" min="2000-01-01" max="2100-12-31" required />
+        <label for="values">24 hourly values in MW</label
+        ><textarea rows="5" id="values" required maxlength="600" spellcheck="false"></textarea>
+        <div class="row">
+          <button type="button" class="link" id="example">Load replay example</button
+          ><span id="regionName"></span>
+        </div>
+        <p id="entryError" role="alert"></p>
+        <button class="primary">Calculate schedule</button>
+      </form>
+    </dialog>
+    <noscript>Enable JavaScript to run the scheduler.</noscript>
+  </body>
+</html>
