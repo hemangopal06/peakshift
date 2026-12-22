@@ -106,7 +106,7 @@ export function draw(day, schedule, peaks, view, job) {
     $('unpin').hidden = pinned === null
     if (pinned !== null) {
       $('unpin').textContent = `${tick(pinned)}:00 pinned ×`
-      $('unpin').setAttribute('aria-label', `Unpin ${tick(pinned)}:00 UTC`)
+      $('unpin').setAttribute('aria-label', `Unpin ${tick(pinned)}:00 ${day.zoneLabel ?? 'UTC'}`)
     }
   }
   const hide = () => {
@@ -128,7 +128,7 @@ export function draw(day, schedule, peaks, view, job) {
     point.setAttribute('fill', peaks.includes(hour) ? '#ef935c' : '#359678')
     highlightColumn(hour)
     tooltip.innerHTML =
-      `<b>${tick(hour)}:00 UTC · ${schedule.includes(hour) ? 'Run' : 'Idle'}</b>Risk &nbsp; ${percent(day.risk[hour])}<br>Forecast &nbsp; ${day.forecast[hour].toLocaleString('en-US')} MW` +
+      `<b>${tick(hour)}:00 ${day.zoneLabel ?? 'UTC'} · ${schedule.includes(hour) ? 'Run' : 'Idle'}</b>Risk &nbsp; ${percent(day.risk[hour])}<br>Forecast &nbsp; ${day.forecast[hour].toLocaleString('en-US')} MW` +
       (day.actual ? `<br>Actual &nbsp; ${day.actual[hour].toLocaleString('en-US')} MW` : '')
     tooltip.hidden = false
     tooltip.style.top = chart.offsetTop + 12 + 'px'

@@ -20,7 +20,7 @@
           ><img src="logo.svg" width="37" height="37" alt="" />Peakshift</a
         >
         <nav aria-label="Workspace">
-          <a href="#planner" data-page="planner">Planner</a
+          <a href="#planner" data-page="planner">Planner</a><a href="#live" data-page="live">Live</a
           ><a href="#backtest" data-page="backtest">Backtest</a
           ><a href="#model" data-page="model">Model report</a>
         </nav>
@@ -63,12 +63,30 @@
               /><button id="next" aria-label="Next available date" data-i="right"></button>
             </div>
           </div>
+          <div class="filters row" id="liveFilters" hidden>
+            <label class="control"
+              ><span data-i="grid"></span>
+              <select id="liveRegion" aria-label="Live grid region">
+                <option value="MISO">Midwest · MISO</option>
+                <option value="ERCO">Texas · ERCOT</option>
+              </select>
+            </label>
+            <button id="refresh" class="control">Refresh</button>
+          </div>
+        </div>
+        <div id="liveInfo" class="row" hidden>
+          <strong id="liveDate"></strong>
+          <span role="status" id="freshness"></span>
         </div>
         <div id="notice" role="status"></div>
         <div class="layout">
           <aside class="panel" id="settings">
             <div class="row">
-              <h2><span data-i="sliders"></span> Job settings</h2>
+              <h2>
+                <span data-i="sliders"></span> Job settings<span id="settingsZone" hidden>
+                  · CT</span
+                >
+              </h2>
               <button class="link" id="reset">Reset</button>
             </div>
             <label for="profile">Workload preset</label>
@@ -97,6 +115,9 @@
             <div id="blockRow" class="row"><select id="blocks"></select></div>
             <p class="small" id="hint"></p>
             <hr />
+            <button class="primary" id="calendar" hidden>
+              <span data-i="download"></span> Save calendar (.ics)
+            </button>
             <button class="primary" id="export">
               <span data-i="download"></span> Export schedule
             </button>
@@ -123,7 +144,7 @@
               <div class="chartBottom">
                 <span class="live"></span><span id="source"></span>
                 <span id="chartHint">Click to pin an hour</span>
-                <button id="unpin" hidden></button><span>UTC</span>
+                <button id="unpin" hidden></button><span id="chartZone">UTC</span>
               </div>
             </div>
             <div class="panel result" aria-live="polite">
@@ -142,8 +163,9 @@
       </div>
     </main>
     <footer class="wrap row">
-      <span>Peakshift &nbsp; / &nbsp; Hourly intervals in UTC</span
+      <span id="footerTime">Peakshift &nbsp; / &nbsp; Hourly intervals in UTC</span
       ><a
+        id="footerSource"
         href="https://www.eia.gov/electricity/930-content/about.html"
         target="_blank"
         rel="noopener"

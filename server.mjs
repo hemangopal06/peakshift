@@ -22,6 +22,7 @@ const MIME = new Map([
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
+  "connect-src 'self' https://raw.githubusercontent.com/hemangopal06/peakshift/forecast-data/latest.json",
   "worker-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",

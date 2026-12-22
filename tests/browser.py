@@ -5,6 +5,7 @@ import csv
 import os
 import subprocess
 import tempfile
+from datetime import UTC, datetime
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -71,6 +72,66 @@ def check_interactions(browser, url):
     touch.locator("#next").tap()
     expect(touch.locator("#unpin")).to_be_hidden()
     touch.close()
+
+
+def check_live(browser, url):
+    # Freeze the clock and stub only the remote data branch so CI stays reproducible.
+    page = browser.new_page(timezone_id="Asia/Tokyo", reduced_motion="reduce")
+    page.clock.install(time=datetime(2026, 12, 22, 20, 40, tzinfo=UTC))
+    q = page.locator
+    payload = {"version": 1, "regions": {}}
+    for grid, source in (("MISO", "2026-12-22"), ("ERCO", "2026-12-22T20:30:00Z")):
+        payload["regions"][grid] = {
+            "checkedAt": "2026-12-22T20:33:00Z",
+            "source": source,
+            "days": {
+                "2026-12-23": {
+                    "startUTC": "2026-12-23T06:00:00Z",
+                    "forecast": [50000 + i * 1000 for i in range(24)],
+                }
+            },
+        }
+    page.route(
+        "https://raw.githubusercontent.com/**",
+        lambda r: r.fulfill(json=payload, headers={"Access-Control-Allow-Origin": "*"}),
+    )
+    page.goto(url + "#live")
+    expect(q("#calendar")).to_be_enabled()
+    expect(q("#liveDate")).to_contain_text("Dec 23, 2026")
+    expect(q("#compare")).to_be_hidden()
+    q("#profile").select_option("1")
+    q("#liveRegion").select_option("ERCO")
+    q("#chart").focus()
+    page.keyboard.press("ArrowRight")
+    expect(q("#tooltip")).to_contain_text("01:00 CT")
+    expect(q("#source")).to_contain_text("ERCOT")
+    for size in (375, 768, 1024, 1440):
+        page.set_viewport_size({"width": size, "height": 850})
+        assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth")
+    with page.expect_download() as dl:
+        q("#calendar").click()
+    assert dl.value.path().read_text().count("BEGIN:VEVENT") == 1
+    with page.expect_download() as dl:
+        q("#export").click()
+    rows = list(csv.DictReader(dl.value.path().read_text().splitlines()))
+    assert len(rows) == 24 and sum(int(r["run"]) for r in rows) == 8
+    assert rows[0]["start_utc"] == "2026-12-23T06:00:00.000Z"
+    payload["regions"]["ERCO"]["checkedAt"] = "2026-12-22T20:50:00Z"
+    page.clock.fast_forward(16 * 60 * 1000)
+    expect(q("#freshness")).to_contain_text("2:50 PM")
+    payload["regions"]["ERCO"]["checkedAt"] = "2026-12-21T20:33:00Z"
+    q("#refresh").click()
+    expect(q("#notice")).to_contain_text("out of date")
+    expect(q("#planner")).to_be_hidden()
+    expect(q("#calendar")).to_be_disabled()
+    expect(q("#export")).to_be_disabled()
+    q("#liveRegion").select_option("MISO")
+    expect(q("#planner")).to_be_visible()
+    q('[data-page="planner"]').click()
+    expect(q("#chartZone")).to_have_text("UTC")
+    expect(q("#calendar")).to_be_hidden()
+    expect(q("#export")).to_be_enabled()
+    page.close()
 
 
 def run(url, channel, capture):
@@ -168,6 +229,7 @@ def run(url, channel, capture):
                     snap("mobile")
         assert not errors, errors
         check_interactions(browser, url)
+        check_live(browser, url)
         browser.close()
         print(
             "Verified planner, export, missing dates, input validation, inference, replay, loss drilldown, model report and four widths."
