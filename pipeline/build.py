@@ -113,6 +113,10 @@ def evaluate(y, scores, regions, dates):
 def train(db):
     with sqlite3.connect(db) as conn:
         rows = pd.read_sql_query("SELECT * FROM loads ORDER BY region, day, hour", conn)
+    return train_rows(rows)
+
+
+def train_rows(rows):
     if not (rows.groupby(["region", "day"]).size() == 24).all():
         raise ValueError("Expected 24 rows per day")
     regions = rows.region.to_numpy()
