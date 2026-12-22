@@ -8,6 +8,7 @@ import re
 import sys
 import urllib.request
 from datetime import UTC, datetime, timedelta, timezone
+from http.client import HTTPException
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -17,6 +18,16 @@ HOUR = timedelta(hours=1)
 DAY = timedelta(days=1)
 ERCOT = "https://www.ercot.com/api/1/services/read/dashboards/supply-demand.json"
 MISO = "https://docs.misoenergy.org/marketreports/{}_sr_la_rg.csv"
+FEED_ERRORS = (
+    OSError,
+    HTTPException,
+    csv.Error,
+    ValueError,
+    TypeError,
+    LookupError,
+    StopIteration,
+    OverflowError,
+)
 
 
 def read(url):
@@ -110,7 +121,7 @@ def collect(region, now):
         try:
             data = read(MISO.format(date.strftime("%Y%m%d")))
             return package(parse_miso(data, date), date.isoformat(), now)
-        except Exception as error:
+        except FEED_ERRORS as error:
             if date != today:
                 raise
             print(f"MISO {date} unavailable ({error}), checking prior publication")
@@ -129,7 +140,7 @@ def refresh(path, now):
                 raise ValueError("Refusing older report")
             regions[region] = feed
             print(region, feed["source"], sorted(feed["days"]))
-        except Exception as error:
+        except FEED_ERRORS as error:
             print(f"{region} refresh failed: {error!r}", file=sys.stderr)
             failed = True  # Retain prior values and original checkedAt for this feed.
     if regions:
