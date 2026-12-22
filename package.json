@@ -1,0 +1,13 @@
+{
+  "name":"peakshift",
+  "version":"1.0.0",
+  "private":true,
+  "type":"module",
+  "description":"Grid-aware job planner and policy replay",
+  "engines":{"node":">=24"},
+  "scripts":{
+    "start":"node server.mjs",
+    "test":"node --test",
+    "benchmark":"node scripts/benchmark.mjs --check"
+  }
+}
