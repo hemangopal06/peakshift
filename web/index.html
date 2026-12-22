@@ -10,6 +10,7 @@
     <title>Peakshift · Workload planner</title>
     <link rel="icon" href="logo.svg" />
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="motion.css" />
     <script type="module" src="app.mjs"></script>
   </head>
   <body>
@@ -116,11 +117,13 @@
                 id="chart"
                 tabindex="0"
                 role="group"
-                aria-label="Hourly chart. Use arrow keys to inspect hours."
+                aria-label="Hourly chart. Use the arrow keys to inspect, Enter to pin an hour and Escape to clear."
               ></div>
               <div id="tooltip" role="status" hidden></div>
               <div class="chartBottom">
-                <span class="live"></span><span id="source"></span><span>UTC</span>
+                <span class="live"></span><span id="source"></span>
+                <span id="chartHint">Click to pin an hour</span>
+                <button id="unpin" hidden></button><span>UTC</span>
               </div>
             </div>
             <div class="panel result" aria-live="polite">

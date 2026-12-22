@@ -1,7 +1,8 @@
 import './icons.mjs'
 import { plan, schedule, timedPlan } from './engine.mjs'
 import { predict } from './model.mjs'
-import { draw } from './chart.mjs'
+import { draw, resetInspection } from './chart.mjs'
+import { reveal } from './motion.mjs'
 import { report, replay, cancelReplay, table } from './reports.mjs'
 const $ = (id) => document.getElementById(id)
 const hours = Array.from({ length: 24 }, (_, i) => i)
@@ -91,7 +92,7 @@ function comparison() {
       const strip = hours
         .map(
           (t) =>
-            `<i title="${time(t)}" class="${chosen.includes(t) ? (result.peaks.includes(t) ? 'hit' : 'on') : ''}"></i>`,
+            `<i data-hour="${t}" title="${time(t)} UTC · ${chosen.includes(t) ? 'Run' : 'Idle'}${result.peaks.includes(t) ? ' · Peak' : ''}" class="${chosen.includes(t) ? (result.peaks.includes(t) ? 'hit' : 'on') : ''}"></i>`,
         )
         .join('')
       return `<tr class="${key === 'risk' ? 'highlight' : ''}"><td>${name}</td><td><div class="strip">${strip}</div></td><td>${intervals(chosen).join(' · ')}</td><td>${expected(chosen).toFixed(2)}</td><td>${count(chosen)} h</td></tr>`
@@ -99,7 +100,16 @@ function comparison() {
     .join('')
   $('compare').innerHTML =
     `<div class="row"><h2>Policy comparison</h2><a class="link" href="#backtest">Replay full year →</a></div><p>Orange marks actual peak collisions. The risk score adds hourly probabilities for scheduled hours. These estimates may sum to more than four. Only hindsight uses actuals to plan. The timing check shifts PJM and CISO forecasts one hour later.</p>` +
-    table(['Policy', '24-hour schedule', 'Run windows (UTC)', 'Risk score', 'Actual overlap'], rows)
+    table(
+      [
+        'Policy',
+        '24-hour schedule <span id="comparedHour"></span>',
+        'Run windows (UTC)',
+        'Risk score',
+        'Actual overlap',
+      ],
+      rows,
+    )
 }
 function paint() {
   if (page !== 'planner' || !day) return
@@ -183,6 +193,7 @@ function navigate() {
   const target = location.hash.slice(1)
   page = Object.hasOwn(pages, target) ? target : 'planner'
   cancelReplay()
+  resetInspection()
   for (const key of Object.keys(pages)) $(key).hidden = key !== page
   for (const a of document.querySelectorAll('nav a')) {
     if (a.dataset.page === page) a.setAttribute('aria-current', 'page')
@@ -197,6 +208,7 @@ function navigate() {
   document.title = 'Peakshift · ' + pages[page][0]
   render()
   window.scrollTo(0, 0)
+  reveal($('workspace'))
 }
 function setup() {
   settings.forEach((key) => {

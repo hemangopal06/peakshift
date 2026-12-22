@@ -1,3 +1,4 @@
+import { reveal, stopReveals } from './motion.mjs'
 const $ = (id) => document.getElementById(id)
 const nf = (n) => n.toLocaleString('en-US')
 const five = (v) => v.toFixed(5)
@@ -17,6 +18,7 @@ export function cancelReplay() {
 export function replay(job, sets, open, save, timing) {
   cancelReplay()
   const box = $('backtest')
+  stopReveals(box)
   box.innerHTML = '<div class="panel" role="status">Replaying all eligible days…</div>'
   worker = new Worker(new URL('replay.mjs', import.meta.url), { type: 'module' })
   worker.onerror = () => {
@@ -128,6 +130,7 @@ export function replay(job, sets, open, save, timing) {
     }
     $('scope').onchange = update
     update()
+    reveal(box)
   }
   worker.postMessage({ job, sets, timing })
 }

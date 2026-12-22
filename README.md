@@ -24,7 +24,7 @@ These are simulated overlaps with each region’s four busiest UTC hours. An arc
 
 ## Try it in a minute
 
-1. Open the [planner](https://hemangopal06.github.io/peakshift/). On January 15, 2025 in MISO, two run windows skip all four peak hours. Switch to **Peak risk** and use the arrow keys on the chart.
+1. Open the [planner](https://hemangopal06.github.io/peakshift/). On January 15, 2025 in MISO, two run windows skip all four peak hours. Hover to inspect the chart. Click or tap an hour to pin it. Switch to **Peak risk**, then scroll down to see that hour across all five schedules. With the chart focused, use the arrow keys to move, Enter to pin and Escape to clear. Animations respect the system’s reduced-motion setting.
 2. Open **Backtest**. Pick a loss on March 28 in MISO. The model chose 18:00 over 12:00 and hit a peak. Try the evening preset and check how the baselines change.
 3. Select **Use my forecast** in the planner. Paste 24 comma-separated regional forecasts in whole MW or load the example. The browser computes locally and exports hourly CSV. It never submits or dispatches a job.
 

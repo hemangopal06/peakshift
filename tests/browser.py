@@ -10,6 +10,69 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 
+def check_interactions(browser, url):
+    page = browser.new_page(
+        viewport={"width": 1280, "height": 700}, reduced_motion="no-preference"
+    )
+    q = page.locator
+    page.set_default_timeout(8000)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    # Record entrances even if the browser finishes an animation before an assertion.
+    page.add_init_script("""
+        document.addEventListener('animationstart', e => {
+          if (e.animationName === 'trace') document.body.dataset.trace = 'yes'
+          if (e.animationName === 'rise' && e.target.id === 'compare')
+            document.body.dataset.comparison = 'yes'
+        })
+    """)
+    page.goto(url)
+    expect(q("body")).to_have_attribute("data-trace", "yes")
+    assert q("body").get_attribute("data-comparison") is None
+    chart = q("#chart")
+    chart.hover()
+    expect(q("#tooltip")).to_be_visible()
+    expect(q(".strip .inspected")).to_have_count(5)
+    chart.click()
+    expect(q("#unpin")).to_be_visible()
+    pinned = q("#comparedHour").inner_text()
+    q("#risk").click()
+    expect(q("#comparedHour")).to_have_text(pinned)
+    q("#compare").scroll_into_view_if_needed()
+    expect(q("body")).to_have_attribute("data-comparison", "yes")
+    expect(q(".strip .inspected")).to_have_count(5)
+    q("#unpin").click()
+    expect(q(".strip .inspected")).to_have_count(0)
+    q('.strip [data-hour="8"]').first.hover()
+    expect(q("#comparedHour")).to_have_text("08:00")
+    q("#load").click()
+    chart.focus()
+    page.keyboard.press("Enter")
+    page.keyboard.press("ArrowRight")
+    expect(q("#unpin")).to_contain_text("01:00")
+    page.keyboard.press("Escape")
+    expect(q("#tooltip")).to_be_hidden()
+    page.emulate_media(reduced_motion="reduce")
+    q("#risk").click()
+    assert q(".sweep").evaluate("el => getComputedStyle(el).animationName") == "none"
+    assert (
+        q("#cursor").evaluate("el => getComputedStyle(el).transitionDuration") == "0s"
+    )
+    q('[data-page="model"]').click()
+    q("#model .panel").last.scroll_into_view_if_needed()
+    assert q("#model").evaluate("el => el.getAnimations({subtree:true}).length") == 0
+    assert not errors, errors
+    page.close()
+
+    touch = browser.new_page(has_touch=True, viewport={"width": 375, "height": 760})
+    touch.goto(url)
+    touch.locator("#chart").tap()
+    expect(touch.locator("#unpin")).to_be_visible()
+    touch.locator("#next").tap()
+    expect(touch.locator("#unpin")).to_be_hidden()
+    touch.close()
+
+
 def run(url, channel, capture):
     with sync_playwright() as driver, tempfile.TemporaryDirectory() as tmp:
         browser = driver.chromium.launch(channel=channel, headless=True)
@@ -28,7 +91,11 @@ def run(url, channel, capture):
 
         def snap(name):
             if capture:
-                page.screenshot(path=f"docs/{name}.png", full_page=True)
+                page.emulate_media(reduced_motion="reduce")
+                page.screenshot(
+                    path=f"docs/{name}.png", full_page=True, animations="disabled"
+                )
+                page.emulate_media(reduced_motion="no-preference")
 
         snap("planner")
         q("#chart").focus()
@@ -100,6 +167,7 @@ def run(url, channel, capture):
                 if size == 375 and section == "planner":
                     snap("mobile")
         assert not errors, errors
+        check_interactions(browser, url)
         browser.close()
         print(
             "Verified planner, export, missing dates, input validation, inference, replay, loss drilldown, model report and four widths."

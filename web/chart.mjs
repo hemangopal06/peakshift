@@ -1,6 +1,28 @@
 const $ = (id) => document.getElementById(id)
 const tick = (t) => String(t).padStart(2, '0')
 const percent = (v) => (v * 100).toFixed(1) + '%'
+let pinned = null
+let previousDay, previousView
+
+function highlightColumn(hour) {
+  const label = $('comparedHour')
+  if (!label) return
+  const labelText = hour === null ? '' : tick(hour) + ':00'
+  if (label.textContent === labelText) return
+  label.textContent = labelText
+  const table = $('compare')
+  table.querySelectorAll('.inspected').forEach((el) => el.classList.remove('inspected'))
+  if (hour !== null) {
+    table.querySelectorAll(`[data-hour="${hour}"]`).forEach((el) => el.classList.add('inspected'))
+  }
+}
+
+export function resetInspection() {
+  pinned = null
+  previousDay = undefined
+  highlightColumn(null)
+}
+
 export function draw(day, schedule, peaks, view, job) {
   const chart = $('chart'),
     tooltip = $('tooltip')
@@ -12,6 +34,11 @@ export function draw(day, schedule, peaks, view, job) {
   const w = chart.clientWidth,
     h = chart.clientHeight
   if (!w) return
+  if (previousDay !== day) pinned = null
+  // Redrawing for a resize or a runtime slider drag must not replay the entrance.
+  const sweep = previousDay !== day || previousView !== view || !chart.closest('.arrived')
+  previousDay = day
+  previousView = view
   const left = w < 500 ? 35 : 44,
     width = w - left - 10,
     bottom = h - 60
@@ -42,11 +69,11 @@ export function draw(day, schedule, peaks, view, job) {
   for (let t = 0; t < 24; t++) {
     const active = schedule.includes(t)
     const color = active ? '#66dbb4' : t < job.release || t >= job.deadline ? '#253e3c' : '#426561'
-    svg += `<rect x="${x(t) + 1}" y="${bottom + 15}" width="${Math.max(1, dx - 2)}" height="15" fill="${color}" rx="2"/>`
+    svg += `<rect class="hour-slot" x="${x(t) + 1}" y="${bottom + 15}" width="${Math.max(1, dx - 2)}" height="15" fill="${color}" rx="2"/>`
     if (peaks.includes(t))
       svg += `<rect x="${x(t) + 1}" y="10" width="${dx - 2}" height="${bottom - 10}" fill="#ffc497" opacity=".09" rx="3"/>`
   }
-  svg += `<path d="${line(values)} L${x(23.5)} ${bottom} H${x(0.5)} Z" fill="url(#area)"/>`
+  svg += `<g class="${sweep ? 'sweep' : ''}"><path d="${line(values)} L${x(23.5)} ${bottom} H${x(0.5)} Z" fill="url(#area)"/>`
   if (overlay.length)
     svg += `<path d="${line(overlay)}" fill="none" stroke="#90c9cb" stroke-width="1.9" stroke-dasharray="5 5"/>`
   svg += `<path d="${line(values)}" fill="none" stroke="#c2fa8b" stroke-linejoin="round" stroke-width="2.6"/>`
@@ -55,22 +82,51 @@ export function draw(day, schedule, peaks, view, job) {
     svg += `<circle cx="${x(t + 0.5)}" cy="${y(v)}" r="${on ? 4.8 : 2.3}" fill="${on ? '#ffb783' : '#c2fa8b'}" stroke="${on ? '#183733' : 'none'}" stroke-width="1.5"/>`
   })
   chart.innerHTML =
-    svg + `<path id="marker" stroke="#f7f7f7" stroke-opacity=".65" stroke-dasharray="4 3"/></svg>`
+    svg +
+    `</g><g id="cursor" visibility="hidden">
+      <rect x="${-dx / 2}" y="6" width="${dx}" height="${bottom + 29}" rx="5" fill="#d0fff1" opacity=".10"/>
+      <path d="M0 10V${bottom + 32}" stroke="#f7f7f7" stroke-opacity=".7" stroke-dasharray="4 3"/>
+      <g id="point"><circle r="11" fill="#e7ffdd" opacity=".28"/><circle r="5" stroke="#fff" stroke-width="2"/></g>
+    </g></svg>`
   $('chartName').innerHTML = risk ? 'Peak risk <span>%</span>' : 'Grid demand <span>GW</span>'
   $('legend').innerHTML =
     `<span><i class="swatch"></i>${risk ? 'Predicted risk' : day.actual ? 'Actual' : 'Forecast'}</span>` +
     (overlay.length ? '<span><i class="dashed"></i>Forecast</span>' : '') +
     (day.actual ? '<span><i class="dot"></i>Actual peak</span>' : '') +
     '<span><i class="tile"></i>Scheduled</span>'
-  let hour = 0
-  const hide = () => {
-    tooltip.hidden = true
-    $('marker').removeAttribute('d')
+  const cursor = $('cursor')
+  const point = $('point')
+  const slots = chart.querySelectorAll('.hour-slot')
+  let hour = pinned ?? 0
+  function pinLabel() {
+    $('chartHint').hidden = pinned !== null
+    $('chartHint').textContent = matchMedia('(pointer: coarse)').matches
+      ? 'Tap to pin'
+      : 'Click to pin an hour'
+    $('unpin').hidden = pinned === null
+    if (pinned !== null) {
+      $('unpin').textContent = `${tick(pinned)}:00 pinned ×`
+      $('unpin').setAttribute('aria-label', `Unpin ${tick(pinned)}:00 UTC`)
+    }
   }
-  hide()
+  const hide = () => {
+    if (pinned !== null) return
+    tooltip.hidden = true
+    cursor.setAttribute('visibility', 'hidden')
+    slots[hour].classList.remove('selected')
+    highlightColumn(null)
+  }
   function show(i) {
+    // Do not mask the point being inspected while the line draws in.
+    chart.querySelector('.sweep')?.classList.remove('sweep')
+    slots[hour].classList.remove('selected')
     hour = Math.min(23, Math.max(0, i))
-    $('marker').setAttribute('d', `M${x(hour + 0.5)} 10V${bottom + 32}`)
+    slots[hour].classList.add('selected')
+    cursor.setAttribute('visibility', 'visible')
+    cursor.style.transform = `translateX(${x(hour + 0.5)}px)`
+    point.style.transform = `translateY(${y(values[hour])}px)`
+    point.setAttribute('fill', peaks.includes(hour) ? '#ef935c' : '#359678')
+    highlightColumn(hour)
     tooltip.innerHTML =
       `<b>${tick(hour)}:00 UTC · ${schedule.includes(hour) ? 'Run' : 'Idle'}</b>Risk &nbsp; ${percent(day.risk[hour])}<br>Forecast &nbsp; ${day.forecast[hour].toLocaleString('en-US')} MW` +
       (day.actual ? `<br>Actual &nbsp; ${day.actual[hour].toLocaleString('en-US')} MW` : '')
@@ -85,16 +141,56 @@ export function draw(day, schedule, peaks, view, job) {
         ),
       ) + 'px'
   }
-  chart.onpointermove = (e) =>
-    show(Math.floor((e.clientX - chart.getBoundingClientRect().left - left) / dx))
-  chart.onpointerdown = chart.onpointermove
-  chart.onmouseleave = chart.onblur = hide
+  const hit = (e) =>
+    Math.max(
+      0,
+      Math.min(23, Math.floor((e.clientX - chart.getBoundingClientRect().left - left) / dx)),
+    )
+  function togglePin(i) {
+    pinned = pinned === i ? null : i
+    pinLabel()
+    if (pinned === null) hide()
+    else show(pinned)
+  }
+  pinLabel()
+  if (pinned !== null || document.activeElement === chart) show(hour)
+  else hide()
+  $('unpin').onclick = () => {
+    chart.focus({ preventScroll: true })
+    togglePin(pinned)
+  }
+  chart.onpointermove = (e) => {
+    if (pinned !== null || e.pointerType === 'touch') return
+    const i = hit(e)
+    if (i !== hour || tooltip.hidden) show(i)
+  }
+  chart.onclick = (e) => togglePin(hit(e))
+  chart.onpointerleave = chart.onblur = hide
   chart.onfocus = () => show(hour)
   chart.onkeydown = (e) => {
-    if (e.key === 'Escape') hide()
+    if (e.key === 'Escape') {
+      pinned = null
+      pinLabel()
+      hide()
+    }
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      if (!e.repeat) togglePin(hour)
+    }
     if (['ArrowRight', 'ArrowLeft'].includes(e.key)) {
       e.preventDefault()
       show(hour + (e.key === 'ArrowRight' ? 1 : -1))
+      if (pinned !== null) {
+        pinned = hour
+        pinLabel()
+      }
     }
+  }
+  $('compare').onpointerover = (e) => {
+    const slot = e.target.closest('[data-hour]')
+    if (pinned === null && slot && e.pointerType !== 'touch') show(Number(slot.dataset.hour))
+  }
+  $('compare').onpointerout = (e) => {
+    if (e.target.closest('[data-hour]') && !e.relatedTarget?.closest?.('[data-hour]')) hide()
   }
 }
