@@ -7,7 +7,7 @@ const job = Object.freeze({ release: 0, deadline: 10, hours: 2, maxBlocks: 2 })
 const day = Object.freeze({
   risk: Object.freeze([0.5, 0.4, 0.3, 0.3, 0.5, 0.5, 0, 0, ...Array(16).fill(0.5)]),
   forecast: Object.freeze([10, 1, 20, 30, 2, ...Array(19).fill(50)]),
-  actual: Object.freeze([0, 90, 0, 0, 60, 0, 0, 70, 0, 85, ...Array(14).fill(0)])
+  actual: Object.freeze([0, 90, 0, 0, 60, 0, 0, 70, 0, 85, ...Array(14).fill(0)]),
 })
 
 // Independent reference implementation. Visit every subset of the required
@@ -45,16 +45,19 @@ test('exhaustive search agrees on short windows, including ties and surplus bloc
   let seed = 48271
   for (let trial = 0; trial < 6; trial++) {
     const costs = Array.from({ length: 24 }, () => {
-      seed = seed * 48271 % 2147483647
-      return seed % 7 - 3
+      seed = (seed * 48271) % 2147483647
+      return (seed % 7) - 3
     })
     for (let width = 1; width <= 10; width++) {
       const release = (trial * 7 + width) % (25 - width)
       for (let hours = 1; hours <= width; hours++) {
         for (let maxBlocks = 1; maxBlocks <= hours + 1; maxBlocks++) {
           const request = { release, deadline: release + width, hours, maxBlocks }
-          assert.deepEqual(optimize(costs, request), bruteForce(costs, request),
-            JSON.stringify({ costs, request }))
+          assert.deepEqual(
+            optimize(costs, request),
+            bruteForce(costs, request),
+            JSON.stringify({ costs, request }),
+          )
         }
       }
     }
@@ -90,13 +93,20 @@ test('blocks can cross cheap runs, cannot cross a deadline and may end at hour 2
   assert.deepEqual(optimize(costs, { ...request, maxBlocks: 1 }), [17, 18, 19, 20])
   assert.deepEqual(optimize(costs, { ...request, deadline: 22 }), [17, 18, 19, 20])
   assert.deepEqual(optimize(costs, { ...request, release: 23, hours: 1 }), [23])
-  assert.deepEqual(optimize(costs, { ...request, release: 0, hours: 24 }), costs.map((_, i) => i))
+  assert.deepEqual(
+    optimize(costs, { ...request, release: 0, hours: 24 }),
+    costs.map((_, i) => i),
+  )
 })
 
 test('policy schedules are independent, sorted and leave frozen inputs unchanged', () => {
   const result = plan(day, job)
   assert.deepEqual(result, {
-    risk: [6, 7], forecast: [1, 4], earliest: [0, 1], oracle: [0, 2], peaks: [1, 4, 7, 9]
+    risk: [6, 7],
+    forecast: [1, 4],
+    earliest: [0, 1],
+    oracle: [0, 2],
+    peaks: [1, 4, 7, 9],
   })
   const flat = plan({ ...day, actual: series(20) }, job)
   assert.deepEqual(flat.peaks, [0, 1, 2, 3])
@@ -109,27 +119,58 @@ test('policy schedules are independent, sorted and leave frozen inputs unchanged
 
 test('evaluate totals realized overlaps and counts each day separately', () => {
   assert.deepEqual(evaluate([day, day], job), {
-    count: 2, risk: 2, forecast: 4, earliest: 2, oracle: 0
+    count: 2,
+    risk: 2,
+    forecast: 4,
+    earliest: 2,
+    oracle: 0,
   })
   assert.deepEqual(evaluate([], job), { count: 0, risk: 0, forecast: 0, earliest: 0, oracle: 0 })
   const fixed = { ...job, release: 1, deadline: 3 }
-  assert.deepEqual(evaluate([day], fixed), { count: 1, risk: 1, forecast: 1, earliest: 1, oracle: 1 })
+  assert.deepEqual(evaluate([day], fixed), {
+    count: 1,
+    risk: 1,
+    forecast: 1,
+    earliest: 1,
+    oracle: 1,
+  })
 })
 
 test('invalid jobs fail before planning, even with an empty evaluation set', () => {
-  for (const invalid of [null, [], {}, ...[
-    { release: -1 }, { release: 24 }, { release: 1.5 }, { deadline: 25 }, { deadline: 0 },
-    { release: 9 }, { hours: '2' }, { hours: 0 }, { hours: 11 }, { maxBlocks: 0 },
-    { maxBlocks: 25 }, { maxBlocks: 1.1 }, { maxBlocks: NaN }
-  ].map(patch => ({ ...job, ...patch }))]) {
+  for (const invalid of [
+    null,
+    [],
+    {},
+    ...[
+      { release: -1 },
+      { release: 24 },
+      { release: 1.5 },
+      { deadline: 25 },
+      { deadline: 0 },
+      { release: 9 },
+      { hours: '2' },
+      { hours: 0 },
+      { hours: 11 },
+      { maxBlocks: 0 },
+      { maxBlocks: 25 },
+      { maxBlocks: 1.1 },
+      { maxBlocks: NaN },
+    ].map((patch) => ({ ...job, ...patch })),
+  ]) {
     assert.throws(() => evaluate([], invalid), /job/)
     assert.throws(() => optimize(series(), invalid), /job/)
   }
 })
 
 test('rejects missing observations, invalid probabilities and non-numeric values', () => {
-  for (const bad of [null, {}, Array(24), series().slice(1), [...series(), 0],
-    ...[NaN, Infinity, '0', null, false].map(value => series(value))]) {
+  for (const bad of [
+    null,
+    {},
+    Array(24),
+    series().slice(1),
+    [...series(), 0],
+    ...[NaN, Infinity, '0', null, false].map((value) => series(value)),
+  ]) {
     assert.throws(() => optimize(bad, job), /costs/)
     assert.throws(() => plan({ ...day, forecast: bad }, job), /forecast/)
   }

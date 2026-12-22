@@ -17,12 +17,18 @@ const MIME = new Map([
   ['.json', 'application/json; charset=utf-8'],
   ['.png', 'image/png'],
   ['.svg', 'image/svg+xml'],
-  ['.woff2', 'font/woff2']
+  ['.woff2', 'font/woff2'],
 ])
 const CSP = [
-  "default-src 'self'", "script-src 'self'", "worker-src 'self'",
-  "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
-  "base-uri 'none'", "object-src 'none'", "frame-ancestors 'none'", "form-action 'none'"
+  "default-src 'self'",
+  "script-src 'self'",
+  "worker-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "base-uri 'none'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "form-action 'none'",
 ].join('; ')
 
 function json(res, status, value) {
@@ -30,7 +36,7 @@ function json(res, status, value) {
   res.writeHead(status, {
     'Content-Type': MIME.get('.json'),
     'Content-Length': Buffer.byteLength(body),
-    'Cache-Control': 'no-store'
+    'Cache-Control': 'no-store',
   })
   res.end(body)
 }
@@ -116,7 +122,8 @@ async function serve(req, res) {
     if (!read) return wrongMethod(res, 'GET, HEAD')
     return json(res, 200, { status: 'ok' })
   }
-  if (['/api/plan', '/api/schedule', '/api/predict'].includes(path)) return calculate(req, res, path)
+  if (['/api/plan', '/api/schedule', '/api/predict'].includes(path))
+    return calculate(req, res, path)
   if (path.startsWith('/api/')) return fail(res, 404, 'Unknown endpoint')
   if (!read) return wrongMethod(res, 'GET, HEAD')
   if (path === '/') path = '/index.html'
@@ -139,7 +146,7 @@ async function serve(req, res) {
     res.writeHead(200, {
       'Content-Type': mime,
       'Content-Length': body?.length ?? info.size,
-      'Cache-Control': 'no-cache'
+      'Cache-Control': 'no-cache',
     })
     res.end(body)
   } catch (error) {
@@ -150,15 +157,20 @@ async function serve(req, res) {
   }
 }
 
-export function createServer({ logRequests = process.env.LOG_REQUESTS === '1', log = console.log } = {}) {
+export function createServer({
+  logRequests = process.env.LOG_REQUESTS === '1',
+  log = console.log,
+} = {}) {
   return httpServer({ requestTimeout: 15000, headersTimeout: 10000 }, (req, res) => {
     if (logRequests) {
       const started = performance.now()
       res.once('finish', () => {
-        log(JSON.stringify({
-          status: res.statusCode,
-          elapsedMs: Math.round((performance.now() - started) * 100) / 100
-        }))
+        log(
+          JSON.stringify({
+            status: res.statusCode,
+            elapsedMs: Math.round((performance.now() - started) * 100) / 100,
+          }),
+        )
       })
     }
     serve(req, res).catch(() => {

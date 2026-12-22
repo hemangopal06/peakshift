@@ -36,9 +36,9 @@ function checkSeries(series, name, min = -Infinity, max = Infinity) {
 // Scale the canonical decimal strings to a common unit. This makes equal decimal
 // sums tie exactly (including 0.1 + 0.2 and 0.3), without an arbitrary tolerance.
 function weights(costs) {
-  if (costs.every(x => Number.isInteger(x) && Math.abs(x) <= SAFE_WEIGHT)) return costs
+  if (costs.every((x) => Number.isInteger(x) && Math.abs(x) <= SAFE_WEIGHT)) return costs
   let places = 0
-  const parts = costs.map(value => {
+  const parts = costs.map((value) => {
     const [mantissa, exponent = '0'] = String(value).split('e')
     const point = mantissa.indexOf('.')
     const decimals = (point < 0 ? 0 : mantissa.length - point - 1) - Number(exponent)
@@ -46,7 +46,7 @@ function weights(costs) {
     return [mantissa.replace('.', ''), decimals]
   })
   const scaled = parts.map(([digits, decimals]) => Number(digits) * 10 ** (places - decimals))
-  if (scaled.every(x => Math.abs(x) <= SAFE_WEIGHT)) return scaled
+  if (scaled.every((x) => Math.abs(x) <= SAFE_WEIGHT)) return scaled
   return parts.map(([digits, decimals]) => BigInt(digits) * 10n ** BigInt(places - decimals))
 }
 
@@ -75,8 +75,7 @@ function solve(costs, { release, deadline, hours, maxBlocks }) {
     const key = index(t, need, starts, active)
     if (memo[key] !== undefined) return memo[key]
     const run = cost[t] + best(t + 1, need - 1, starts - (active ? 0 : 1), 1)
-    const idle = starts > 0 && need < deadline - t
-      ? best(t + 1, need, starts, 0) : Infinity
+    const idle = starts > 0 && need < deadline - t ? best(t + 1, need, starts, 0) : Infinity
     // At the first difference in two optimal schedules, running wins the tie.
     if (run <= idle) runsNow[key] = 1
     memo[key] = runsNow[key] ? run : idle
@@ -108,8 +107,11 @@ export function optimize(costs, job) {
 /** Exploratory comparator. Positive lag assigns an earlier forecast to each slot. */
 export function timedPlan(forecast, lag, job) {
   checkSeries(forecast, 'forecast', 0)
-  if (!Number.isInteger(lag) || Math.abs(lag)>2) throw new RangeError('Invalid lag')
-  return optimize(HOURS.map(t=>forecast[Math.max(0, Math.min(23,t-lag))]), job)
+  if (!Number.isInteger(lag) || Math.abs(lag) > 2) throw new RangeError('Invalid lag')
+  return optimize(
+    HOURS.map((t) => forecast[Math.max(0, Math.min(23, t - lag))]),
+    job,
+  )
 }
 
 /** Plan a future day using only per-hour peak probabilities. */
@@ -123,15 +125,17 @@ function compareDay(day, job) {
   checkSeries(day?.risk, 'risk', 0, 1)
   checkSeries(day?.forecast, 'forecast', 0)
   checkSeries(day?.actual, 'actual', 0)
-  const peaks = HOURS.slice().sort((a, b) => day.actual[b] - day.actual[a] || a - b)
-    .slice(0, 4).sort((a, b) => a - b)
-  const realized = HOURS.map(hour => Number(peaks.includes(hour)))
+  const peaks = HOURS.slice()
+    .sort((a, b) => day.actual[b] - day.actual[a] || a - b)
+    .slice(0, 4)
+    .sort((a, b) => a - b)
+  const realized = HOURS.map((hour) => Number(peaks.includes(hour)))
   return {
     risk: solve(day.risk, job),
     forecast: solve(day.forecast, job),
     earliest: HOURS.slice(job.release, job.release + job.hours),
     oracle: solve(realized, job),
-    peaks
+    peaks,
   }
 }
 

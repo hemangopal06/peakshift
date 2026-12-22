@@ -13,33 +13,38 @@ before(async () => {
   base = 'http://127.0.0.1:' + server.address().port
 })
 after(async () => {
-  await new Promise(resolve => server.close(resolve))
+  await new Promise((resolve) => server.close(resolve))
 })
 
 const job = { release: 1, deadline: 6, hours: 2, maxBlocks: 1 }
 const day = {
   risk: [0, 0.5, 0.2, 0.1, 0.5, 0.6, ...Array(18).fill(0)],
   forecast: Array.from({ length: 24 }, (_, i) => 100 - i),
-  actual: Array.from({ length: 24 }, (_, i) => i + 5)
+  actual: Array.from({ length: 24 }, (_, i) => i + 5),
 }
 function post(path, payload) {
   return fetch(base + path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json; charset=utf-8' },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
   })
 }
 
 // Exercise raw paths and chunked requests without fetch normalizing the URL.
 function raw(path, chunks) {
   return new Promise((resolve, reject) => {
-    const req = request(base, {
-      path, method: chunks ? 'POST' : 'GET',
-      headers: chunks ? { 'Content-Type': 'application/json' } : {}
-    }, res => {
-      res.resume()
-      res.once('end', () => resolve(res.statusCode))
-    })
+    const req = request(
+      base,
+      {
+        path,
+        method: chunks ? 'POST' : 'GET',
+        headers: chunks ? { 'Content-Type': 'application/json' } : {},
+      },
+      (res) => {
+        res.resume()
+        res.once('end', () => resolve(res.statusCode))
+      },
+    )
     req.once('error', reject)
     for (const chunk of chunks ?? []) req.write(chunk)
     req.end()
@@ -88,9 +93,15 @@ test('predict reproduces a bundled day from the forecast without observed loads'
 test('predict rejects invalid region, dates, MW and job inputs', async () => {
   const valid = { region: 'MISO', date: '2025-01-01', forecast: day.forecast, job }
   for (const bad of [
-    { region: 'OTHER' }, { region: null }, { date: '2025-02-29' }, { date: ['2025-01-01'] },
-    { forecast: [] }, { forecast: Array(24).fill(2.5) }, { forecast: Array(24).fill(0) },
-    { forecast: Array(24).fill(250001) }, { job: { ...job, release: 5 } }
+    { region: 'OTHER' },
+    { region: null },
+    { date: '2025-02-29' },
+    { date: ['2025-01-01'] },
+    { forecast: [] },
+    { forecast: Array(24).fill(2.5) },
+    { forecast: Array(24).fill(0) },
+    { forecast: Array(24).fill(250001) },
+    { job: { ...job, release: 5 } },
   ]) {
     const response = await post('/api/predict', { ...valid, ...bad })
     assert.equal(response.status, 400)
@@ -105,8 +116,15 @@ test('replay matches the engine used in the browser', async () => {
 })
 
 test('malformed or infeasible payloads return useful 400 errors', async () => {
-  for (const data of [null, [], {}, { job }, { day, job: { ...job, hours: 6 } },
-    { day: { ...day, actual: [] }, job }, { day: { ...day, risk: Array(24).fill(-1) }, job }]) {
+  for (const data of [
+    null,
+    [],
+    {},
+    { job },
+    { day, job: { ...job, hours: 6 } },
+    { day: { ...day, actual: [] }, job },
+    { day: { ...day, risk: Array(24).fill(-1) }, job },
+  ]) {
     const response = await post('/api/plan', data)
     assert.equal(response.status, 400)
     assert.ok((await response.json()).error)
@@ -135,24 +153,36 @@ test('reports unsupported methods and unknown routes', async () => {
 })
 
 test('serves only public files and rejects invalid path encodings', async () => {
-  for (const path of ['/../server.mjs', '/%2e%2e/server.mjs', '/..%5Cserver.mjs',
-    '/%2e%2e%2fserver.mjs', '//../server.mjs', '/.git/config', '/missing.json',
-    '/server.mjs', '/engine.mjs%00.js', '/C:/server.mjs']) {
+  for (const path of [
+    '/../server.mjs',
+    '/%2e%2e/server.mjs',
+    '/..%5Cserver.mjs',
+    '/%2e%2e%2fserver.mjs',
+    '//../server.mjs',
+    '/.git/config',
+    '/missing.json',
+    '/server.mjs',
+    '/engine.mjs%00.js',
+    '/C:/server.mjs',
+  ]) {
     assert.equal(await raw(path), 404, path)
   }
   assert.equal(await raw('/%zz'), 400)
 })
 
-test('optional request logs include only status and duration', async t => {
+test('optional request logs include only status and duration', async (t) => {
   const lines = []
-  const logged = createServer({ logRequests: true, log: line => lines.push(JSON.parse(line)) })
+  const logged = createServer({ logRequests: true, log: (line) => lines.push(JSON.parse(line)) })
   logged.listen(0, '127.0.0.1')
   await once(logged, 'listening')
-  t.after(() => new Promise(resolve => logged.close(resolve)))
+  t.after(() => new Promise((resolve) => logged.close(resolve)))
   const url = 'http://127.0.0.1:' + logged.address().port
   await fetch(url + '/api/health?private=ignored')
   await fetch(url + '/api/plan', { method: 'POST', body: 'private' })
-  assert.deepEqual(lines.map(line => line.status), [200, 415])
+  assert.deepEqual(
+    lines.map((line) => line.status),
+    [200, 415],
+  )
   for (const line of lines) {
     assert.deepEqual(Object.keys(line).sort(), ['elapsedMs', 'status'])
     assert.ok(Number.isFinite(line.elapsedMs) && line.elapsedMs >= 0)
