@@ -1,0 +1,161 @@
+{
+  "base": "https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/",
+  "sources": [
+    {
+      "file": "EIA930_BALANCE_2022_Jan_Jun.csv",
+      "sha256": "d3d315a0c29d9527a1c64cf6ddcdcc5c0b7281fddd99199bd70f06d242e503d5",
+      "rows": 273621,
+      "selected": 17373
+    },
+    {
+      "file": "EIA930_BALANCE_2022_Jul_Dec.csv",
+      "sha256": "267575c29ef40f386bcf3bc3993013b9ce13a3a154b89b702559a75dd742976d",
+      "rows": 275330,
+      "selected": 17667
+    },
+    {
+      "file": "EIA930_BALANCE_2023_Jan_Jun.csv",
+      "sha256": "a0e14e9c07ab4cc1de3e384c7be890b0c61d9de3fe04ad3ae5ec739f1f35ec1b",
+      "rows": 269278,
+      "selected": 17373
+    },
+    {
+      "file": "EIA930_BALANCE_2023_Jul_Dec.csv",
+      "sha256": "c719fc1b513eec8982ce209b6e3173fc64b2d0d243f83d3bf0d8d1adf6222de2",
+      "rows": 272378,
+      "selected": 17667
+    },
+    {
+      "file": "EIA930_BALANCE_2024_Jan_Jun.csv",
+      "sha256": "26768c495c3ba987e29d79df2e40d4e741f9dbcff086f53c12ff774465756a10",
+      "rows": 266398,
+      "selected": 17469
+    },
+    {
+      "file": "EIA930_BALANCE_2024_Jul_Dec.csv",
+      "sha256": "a602a8e577cfdd2fa3083413eaa4dd8ba7f0d2b26a2986f8f6d22917465ea49f",
+      "rows": 269426,
+      "selected": 17667
+    },
+    {
+      "file": "EIA930_BALANCE_2025_Jan_Jun.csv",
+      "sha256": "fac4bb991dfa1dab3b4b35300ccab54ac99be13a40ce91954db8ddafb2816242",
+      "rows": 264934,
+      "selected": 17373
+    },
+    {
+      "file": "EIA930_BALANCE_2025_Jul_Dec.csv",
+      "sha256": "1146158b972439db7c7f4cc7d0491e07644ddbf244d03b8ecb44cb2c833d10f1",
+      "rows": 267218,
+      "selected": 17667
+    }
+  ],
+  "hours": 139632,
+  "adjusted_changes": 119,
+  "excluded": [
+    [
+      "CISO",
+      "2022-01-01"
+    ],
+    [
+      "CISO",
+      "2024-11-02"
+    ],
+    [
+      "CISO",
+      "2024-11-03"
+    ],
+    [
+      "CISO",
+      "2024-11-04"
+    ],
+    [
+      "CISO",
+      "2025-03-09"
+    ],
+    [
+      "CISO",
+      "2025-03-10"
+    ],
+    [
+      "CISO",
+      "2025-11-02"
+    ],
+    [
+      "CISO",
+      "2025-11-03"
+    ],
+    [
+      "ERCO",
+      "2022-01-01"
+    ],
+    [
+      "ERCO",
+      "2025-12-05"
+    ],
+    [
+      "ERCO",
+      "2025-12-06"
+    ],
+    [
+      "ERCO",
+      "2025-12-07"
+    ],
+    [
+      "MISO",
+      "2022-01-01"
+    ],
+    [
+      "MISO",
+      "2024-07-02"
+    ],
+    [
+      "MISO",
+      "2024-07-03"
+    ],
+    [
+      "PJM",
+      "2022-01-01"
+    ],
+    [
+      "PJM",
+      "2022-03-13"
+    ],
+    [
+      "PJM",
+      "2022-03-14"
+    ],
+    [
+      "PJM",
+      "2023-11-05"
+    ],
+    [
+      "PJM",
+      "2023-11-06"
+    ],
+    [
+      "PJM",
+      "2024-03-10"
+    ],
+    [
+      "PJM",
+      "2024-03-11"
+    ],
+    [
+      "PJM",
+      "2024-11-03"
+    ],
+    [
+      "PJM",
+      "2024-11-04"
+    ],
+    [
+      "PJM",
+      "2025-11-02"
+    ],
+    [
+      "PJM",
+      "2025-11-03"
+    ]
+  ]
+}
