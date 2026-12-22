@@ -6,9 +6,9 @@ Run commands from the repository root. The shortest path to a working system is 
 
 | Check | Command | What it establishes |
 |---|---|---|
-| Runtime | `node --test` | 20 tests including HTTP contracts, numeric edge cases, 1,658 exhaustive-search comparisons and all 34,824 portable scores |
+| Runtime | `node --test` | HTTP contracts, live freshness, calendar intervals, numeric edge cases, 1,658 exhaustive-search comparisons and all 34,824 replay scores |
 | Decision replay | `node scripts/benchmark.mjs --check` | Reconstructs policy totals, paired intervals and both exploratory heuristics across three jobs |
-| Data and fitting | `python -m pytest -q` | Eight cases covering parsing, invalid or repeated hours, stable ties, feature boundaries, training and snapshot reconciliation |
+| Data and fitting | `python -m pytest -q` | Operator parsing, partial outages, invalid or repeated hours, stable ties, feature boundaries, both model builds and snapshot reconciliation |
 | Browser | `python tests/browser.py` | Runs a temporary local server. Checks result, controls, both exports, custom forecast and validation, date gaps, backtest, loss inspection, model report and four widths |
 | Formatting | `ruff check pipeline tests` | Python static checks |
 | Deployed smoke test | `python tests/browser.py --url https://hemangopal06.github.io/peakshift/` | Exercises the real static deployment without uploading inputs |
@@ -36,6 +36,8 @@ HAVING count(*) != 24 OR min(hour) != 0 OR max(hour) != 23;
 The second query should return no rows. Exclusions occur before insertion, so use the manifest to identify absent days.
 
 ## Release and rollback
+
+For the independent hourly forecast workflow and freshness limits, see [Live operations](live.md). The browser checks intercept the external feed with a controlled fixture. Check the date and the published source separately after deploying.
 
 **Static site.** The included [GitHub Actions workflow](../.github/workflows/verify.yml) runs on pull requests and pushes to main. The upstream main branch publishes only after verification succeeds. A fork must change both repository guards to its own owner/name and enable GitHub Actions as the Pages source. No API runs on Pages. The web assets use relative paths for subdirectory hosting. Other static hosts must serve .mjs as JavaScript and .json as JSON. [GitHub’s Pages guide](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages) explains the deployment environment and permissions.
 

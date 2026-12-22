@@ -2,7 +2,7 @@
 
 ## Boundary
 
-Peakshift answers a narrow question for a researcher or batch-platform engineer. Given one region, one UTC day, a 24-hour forecast and one job with known duration and interruption limits, which hours minimize estimated exposure to the four busiest hours? This is a simulation and planning tool. It has no facility sensors, access to a compute cluster, power-flow model or control connection.
+Peakshift answers a narrow question for a researcher or batch-platform engineer. Given a 24-hour regional demand forecast and a job with known duration and interruption limits, which hours minimize estimated exposure to the four busiest hours? [Live](live.md) uses tomorrow in Central Time. Replay, custom input and the API use UTC. This is a simulation and planning tool. It has no facility sensors, access to a compute cluster, power-flow model or control connection.
 
 ### System architecture
 

@@ -4,7 +4,13 @@
 
 [Open the interactive planner](https://hemangopal06.github.io/peakshift/) · [Replay 2025](https://hemangopal06.github.io/peakshift/#backtest) · [Inspect the model](https://hemangopal06.github.io/peakshift/#model) · [API](docs/api.md) · [Evaluation plan](docs/protocol.md)
 
-![Peakshift planner showing two run windows around the MISO morning peak](docs/planner.png)
+## Plan a job for tomorrow
+
+[**Open Live mode**](https://hemangopal06.github.io/peakshift/#live) and choose Midwest (MISO) or Texas (ERCOT). Confirm the date and last check, then set a runtime, earliest start and deadline in **Central Time**. Choose **1 · Continuous** if the job cannot pause. Import **Save calendar (.ics)** into your calendar or export hourly CSV. A calendar file records planned times. You still need to start or schedule the process yourself.
+
+![Live forecast from MISO showing a December 23, 2026 plan in Central Time](docs/live.png)
+
+The [hourly feed](docs/live.md) uses regional electricity demand. Cost, emissions, facility load and operator alerts are outside the objective. Live predictions use a separate local-day model. Results below cover historical UTC replay only.
 
 [Watch the 52-second walkthrough](https://github.com/hemangopal06/peakshift/releases/download/v1.0.0/Peakshift-demo.mp4) · [System and data-flow diagrams](docs/architecture.md) · [Evaluation report](docs/evaluation.md) · [Deployment and maintenance](docs/operations.md)
 
@@ -23,6 +29,8 @@ In a replay of **1,451 region-days**, a 16-hour job scheduled using peak probabi
 These are simulated overlaps with each region’s four busiest UTC hours. An archived forecast can be revised or released too late for a real scheduling decision. The replay cannot establish savings in money, energy, emissions or physical grid demand.
 
 ## Try it in a minute
+
+![Peakshift planner showing two run windows around the MISO morning peak](docs/planner.png)
 
 1. Open the [planner](https://hemangopal06.github.io/peakshift/). On January 15, 2025 in MISO, two run windows skip all four peak hours. Hover to inspect the chart. Click or tap an hour to pin it. Switch to **Peak risk**, then scroll down to see that hour across all five schedules. With the chart focused, use the arrow keys to move, Enter to pin and Escape to clear. Animations respect the system’s reduced-motion setting.
 2. Open **Backtest**. Pick a loss on March 28 in MISO. The model chose 18:00 over 12:00 and hit a peak. Try the evening preset and check how the baselines change.
@@ -57,6 +65,7 @@ python -m venv .venv
 python -m pip install -r requirements-dev.txt
 python -m pipeline.snapshot restore
 python -m pipeline.build --reuse-db
+python -m pipeline.live_model
 python -m pytest -q
 node --test
 node scripts/benchmark.mjs --check
